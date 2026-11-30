@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/logic-circuit",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Create and simulate circuits with logic gates (AND, OR, XOR, etc.).",
   "repository": "https://github.com/webwriter-app/logic-circuit",
   "keywords": [
@@ -188,6 +188,7 @@
     "./preview/ta": "./assets/preview-ta.mp4",
     "./preview/th": "./assets/preview-th.mp4",
     "./editing-config.json": "./editing-config.json",
+    "./schemas/*": "./schemas/*",
     "./custom-elements.json": "./custom-elements.json"
   },
   "editingConfig": {

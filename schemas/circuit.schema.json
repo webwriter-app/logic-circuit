@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/logic-circuit@2/schemas/circuit.schema.json",
+  "title": "Logic circuit",
+  "description": "The circuit of a <webwriter-logic-circuit>: its gates and the wires between their ports, both as lists of strings. Both keys are optional; a missing one is an empty list. The widget ignores entries it cannot read (an unknown type, a wrong port name, a wire between two outputs or two inputs, or to a gate that is not there) but keeps them in the block; importing a .json file with such an entry fails. The switch state of the inputs is not stored: every input starts off. The widget exports and imports the same object as a .json file.",
+  "type": "object",
+  "properties": {
+    "gates": {
+      "description": "The gates on the board, in any order.",
+      "type": "array",
+      "items": {
+        "description": "A gate as `id|TYPE|left|top`. `id`: a whole number, 0 or more; give each gate its own (new gates get the highest id plus 1). `TYPE`: NOT; AND, OR, NAND, NOR, XOR or XNOR, with two inputs; SPLITTER, which copies its input to two outputs; INPUT, a switch that readers click; OUTPUT, a lamp that shows the value it receives. `left`, `top`: the gate's top-left corner in board pixels, written with `px`. The board is 3000 × 2000 px and opens at 100 % with the point (1500, 1000) in the view's top-left corner; at the default widget width, gates within `left` 1580–2060 and `top` 1100–1220 show without panning. The view is about 63 px taller, and `top` may be 63 px larger, for each sidebar entry beyond five (INPUT and OUTPUT are always entries; a gate type whose limit is 0 is hidden), up to about 1500 with all ten. A gate takes about 60 × 60 px. Connections name the gate by its key: the lowercase type, `Gate` and the id, such as `andGate3`.",
+        "type": "string",
+        "pattern": "^\\d+\\|(NOT|AND|OR|NAND|NOR|XOR|XNOR|SPLITTER|INPUT|OUTPUT)\\|-?\\d+(\\.\\d+)?(px)?\\|-?\\d+(\\.\\d+)?(px)?$",
+        "examples": ["0|INPUT|1600px|1150px", "3|AND|1720px|1200px"]
+      }
+    },
+    "connections": {
+      "description": "The wires, in any order.",
+      "type": "array",
+      "items": {
+        "description": "A wire as `outPort|inPort`, from an output port to an input port; the reverse order is read too. A port is the gate's key followed by the port name. INPUT: `Out`. OUTPUT: `In1`. NOT: `In1`, `Out`. AND, OR, NAND, NOR, XOR, XNOR: `In1` (upper), `In2` (lower), `Out`. SPLITTER: `In1`, `Out2` (upper), `Out3` (lower), both carrying the input. Give each port at most one wire, as the board does: to use a signal twice, wire it into a SPLITTER, and chain splitters for more copies. An unconnected second input reads 0; a gate with no connected input sends no signal.",
+        "type": "string",
+        "pattern": "^[a-z]+Gate\\d+(In[12]|Out[23]?)\\|[a-z]+Gate\\d+(In[12]|Out[23]?)$",
+        "examples": ["inputGate0Out|andGate3In1", "splitterGate4Out2|xorGate0In2"]
+      }
+    }
+  },
+  "examples": [
+    {
+      "gates": ["0|INPUT|1600px|1150px", "1|NOT|1710px|1150px", "2|OUTPUT|1820px|1150px"],
+      "connections": ["inputGate0Out|notGate1In1", "notGate1Out|outputGate2In1"]
+    }
+  ]
+}
