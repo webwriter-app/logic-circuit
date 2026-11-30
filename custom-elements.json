@@ -8,7 +8,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "",
+          "description": "Logic circuit board for digital logic. Readers drag gates (NOT, AND, OR, NAND, NOR, XOR, XNOR), splitters, inputs (switches) and outputs (lamps) from the sidebar onto the board, wire them, switch the inputs and watch the signals and the truth tables of single gates. Use it to explore a given circuit, such as a half adder or a latch, or as a construction task with gate limits; answers are not checked. The circuit is the data block; without one the board starts empty.\n\nConverts to a `table` and to `text/csv` (the circuit's truth table, as the `truth` signal), to `image/svg+xml` (the drawing with IEC symbols) and to `.json` (the data block, which it also imports, replacing the circuit).",
           "name": "WebwriterLogicCircuit",
           "cssProperties": [
             {
@@ -40,12 +40,6 @@
             {
               "description": "Styles the connecting lines between gates",
               "name": "line"
-            }
-          ],
-          "slots": [
-            {
-              "description": "Direct application/json block storing gates and connections.",
-              "name": "data"
             }
           ],
           "members": [
@@ -111,197 +105,6 @@
               "description": "i18n handler for the widget."
             },
             {
-              "kind": "field",
-              "name": "msg",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#data",
-              "privacy": "private",
-              "description": "The JSON data block: `{gates: string[], connections: string[]}`. A gate is `id|TYPE|left|top`, a connection `outputId|inputId`."
-            },
-            {
-              "kind": "field",
-              "name": "#viewport",
-              "privacy": "private",
-              "default": "new Viewport(this, { bounds: () => BOARD, can: () => !this.#scene.marquee, // A circuit opens at the corner of the board where circuits start. start: { x: -HOME.x, y: -HOME.y, scale: 1 }, fit: { padding: 20, maxScale: 1, follow: 'none', target: () => this.#gatesBox() }, })"
-            },
-            {
-              "kind": "field",
-              "name": "#scene",
-              "privacy": "private",
-              "default": "new SceneController(this, { viewport: this.#viewport.core })"
-            },
-            {
-              "kind": "field",
-              "name": "#drag",
-              "privacy": "private",
-              "default": "new Drag(this, { viewport: this.#viewport.core })"
-            },
-            {
-              "kind": "field",
-              "name": "#shortcuts",
-              "privacy": "private",
-              "default": "new Shortcuts(this)"
-            },
-            {
-              "kind": "field",
-              "name": "selection",
-              "type": {
-                "text": "ReadonlySet<string>"
-              },
-              "default": "new Set()",
-              "description": "The keys of the selected gates and wires."
-            },
-            {
-              "kind": "field",
-              "name": "levels",
-              "type": {
-                "text": "Signals"
-              },
-              "default": "new Map()",
-              "description": "The signals at the ports while the circuit simulates."
-            },
-            {
-              "kind": "field",
-              "name": "on",
-              "type": {
-                "text": "ReadonlySet<string>"
-              },
-              "default": "new Set()",
-              "description": "The input gates that are switched on."
-            },
-            {
-              "kind": "field",
-              "name": "tables",
-              "type": {
-                "text": "ReadonlySet<string>"
-              },
-              "default": "new Set()",
-              "description": "The gates that show their truth table."
-            },
-            {
-              "kind": "field",
-              "name": "simulate",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
-            },
-            {
-              "kind": "field",
-              "name": "allTables",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "instructionsOpen",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "menu",
-              "type": {
-                "text": "{ gate: Gate; x: number; y: number } | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "overTrash",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#outputs",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#structureVersion",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "readonly": true,
-              "default": "{ outputs: computed(() => this.#outputs.get()), truth: computed(() => { this.#structureVersion.get(); return truthTable(this.#circuit.gates, this.#circuit.wires) ?? { columns: [], rows: [] }; }), }",
-              "description": "What other widgets read: see `@signal` in the class description."
-            },
-            {
-              "kind": "field",
-              "name": "#parsed",
-              "privacy": "private",
-              "type": {
-                "text": "{ source: object; gates: Gate[]; wires: ReturnType<typeof parseWires> } | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#structure",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "''"
-            },
-            {
-              "kind": "field",
-              "name": "#order",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "''"
-            },
-            {
-              "kind": "field",
-              "name": "#timer",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#ticks",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#abort",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#circuit",
-              "privacy": "private",
-              "description": "The gates and wires of the data block, read again when the block changes.",
-              "readonly": true
-            },
-            {
               "kind": "method",
               "name": "clearCircuit",
               "description": "Widget action: removes every gate and wire."
@@ -312,338 +115,114 @@
               "description": "Widget action and key: removes the selected gates and wires."
             },
             {
-              "kind": "method",
-              "name": "#restart",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#schedule",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#toggleInput",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "key",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#write",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "change",
-                  "type": {
-                    "text": "() => void"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#remove",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "keys",
-                  "type": {
-                    "text": "ReadonlySet<string>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#allowed",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "type",
-                  "type": {
-                    "text": "GateType"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#add",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "type",
-                  "type": {
-                    "text": "GateType"
-                  }
-                },
-                {
-                  "name": "x",
-                  "type": {
-                    "text": "number"
-                  }
-                },
-                {
-                  "name": "y",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#setTables",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "keys",
-                  "type": {
-                    "text": "Iterable<string>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#flipTable",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "key",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#flipAllTables",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#select",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<SelectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#inTrash",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "pointer",
-                  "type": {
-                    "text": "{ clientX: number; clientY: number } | null"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#moving",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<MovingDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#move",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<MoveDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#connect",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<ConnectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#context",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<ContextDetail>"
-                  }
-                }
-              ],
-              "description": "A wire is removed by the context menu or a long press, a gate opens its menu."
+              "kind": "field",
+              "name": "allowSimulation",
+              "type": {
+                "text": "number"
+              },
+              "description": "Whether readers see the Simulate checkbox: 1 shows it, so they can stop and restart the simulation; 0 hides it. The simulation runs in both cases. From 0 to 1. Steps of 1.",
+              "attribute": "allowsimulation",
+              "reflects": true,
+              "default": "1"
             },
             {
               "kind": "field",
-              "name": "#outside",
-              "privacy": "private",
-              "description": "A click outside closes the gate menu and the open truth table of the sidebar."
-            },
-            {
-              "kind": "method",
-              "name": "#gatesBox",
-              "privacy": "private",
-              "description": "What the fit button shows: the gates, or the corner where circuits start."
-            },
-            {
-              "kind": "method",
-              "name": "#drop",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ],
-              "description": "A gate from the sidebar was dropped on the board."
-            },
-            {
-              "kind": "method",
-              "name": "#sidebarItem",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "type",
-                  "type": {
-                    "text": "GateType"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#gateNode",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "gate",
-                  "type": {
-                    "text": "Gate"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#menu",
-              "privacy": "private"
-            }
-          ],
-          "attributes": [
-            {
+              "name": "simulationDelay",
               "type": {
                 "text": "number"
               },
-              "description": "Delay (in ms) between simulation ticks",
-              "name": "simulation-delay"
+              "description": "Milliseconds between simulation ticks. A signal passes one gate per tick, so lower values settle faster. At least 0 ms.",
+              "attribute": "simulationdelay",
+              "reflects": true,
+              "default": "500"
             },
             {
+              "kind": "field",
+              "name": "notGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether simulation is enabled (1 = enabled, 0 = disabled)",
-              "name": "allow-simulation"
+              "description": "How many NOT gates the circuit may hold: -1 any number, 0 hides NOT in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "notgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "andGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether NOT gates are allowed (-1 = unlimited, 0+ = limited)",
-              "name": "not-gate-allowed"
+              "description": "How many AND gates the circuit may hold: -1 any number, 0 hides AND in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "andgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "orGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether AND gates are allowed",
-              "name": "and-gate-allowed"
+              "description": "How many OR gates the circuit may hold: -1 any number, 0 hides OR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "orgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "nandGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether OR gates are allowed",
-              "name": "or-gate-allowed"
+              "description": "How many NAND gates the circuit may hold: -1 any number, 0 hides NAND in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "nandgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "norGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether NAND gates are allowed",
-              "name": "nand-gate-allowed"
+              "description": "How many NOR gates the circuit may hold: -1 any number, 0 hides NOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "norgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "xnorGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether NOR gates are allowed",
-              "name": "nor-gate-allowed"
+              "description": "How many XNOR gates the circuit may hold: -1 any number, 0 hides XNOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "xnorgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "xorGateAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether XOR gates are allowed",
-              "name": "xor-gate-allowed"
+              "description": "How many XOR gates the circuit may hold: -1 any number, 0 hides XOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "xorgateallowed",
+              "reflects": true,
+              "default": "-1"
             },
             {
+              "kind": "field",
+              "name": "splitterAllowed",
               "type": {
                 "text": "number"
               },
-              "description": "Whether XNOR gates are allowed",
-              "name": "xnor-gate-allowed"
-            },
-            {
-              "type": {
-                "text": "number"
-              },
-              "description": "Whether splitters are allowed",
-              "name": "splitter-allowed"
+              "description": "How many splitters the circuit may hold: -1 any number, 0 hides the splitter in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "attribute": "splitterallowed",
+              "reflects": true,
+              "default": "-1"
             }
           ],
           "mixins": [
@@ -658,7 +237,164 @@
           },
           "tagName": "webwriter-logic-circuit",
           "customElement": true,
-          "summary": "Logic circuit simulator widget for composing and simulating digital circuits with logic gates."
+          "summary": "Logic circuit simulator widget for composing and simulating digital circuits with logic gates.",
+          "attributes": [
+            {
+              "name": "allowsimulation",
+              "fieldName": "allowSimulation",
+              "type": {
+                "text": "number"
+              },
+              "description": "Whether readers see the Simulate checkbox: 1 shows it, so they can stop and restart the simulation; 0 hides it. The simulation runs in both cases. From 0 to 1. Steps of 1.",
+              "default": "1"
+            },
+            {
+              "name": "simulationdelay",
+              "fieldName": "simulationDelay",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds between simulation ticks. A signal passes one gate per tick, so lower values settle faster. At least 0 ms.",
+              "default": "500"
+            },
+            {
+              "name": "notgateallowed",
+              "fieldName": "notGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many NOT gates the circuit may hold: -1 any number, 0 hides NOT in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "andgateallowed",
+              "fieldName": "andGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many AND gates the circuit may hold: -1 any number, 0 hides AND in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "orgateallowed",
+              "fieldName": "orGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many OR gates the circuit may hold: -1 any number, 0 hides OR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "nandgateallowed",
+              "fieldName": "nandGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many NAND gates the circuit may hold: -1 any number, 0 hides NAND in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "norgateallowed",
+              "fieldName": "norGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many NOR gates the circuit may hold: -1 any number, 0 hides NOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "xnorgateallowed",
+              "fieldName": "xnorGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many XNOR gates the circuit may hold: -1 any number, 0 hides XNOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "xorgateallowed",
+              "fieldName": "xorGateAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many XOR gates the circuit may hold: -1 any number, 0 hides XOR in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            },
+            {
+              "name": "splitterallowed",
+              "fieldName": "splitterAllowed",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many splitters the circuit may hold: -1 any number, 0 hides the splitter in the sidebar, N > 0 at most N. At least -1. Steps of 1.",
+              "default": "-1"
+            }
+          ],
+          "signals": [
+            {
+              "name": "outputs",
+              "shape": "series",
+              "description": "The values at the OUTPUT gates in reading order (top to bottom, then left to right): 1 for on, 0 for off. They follow the readers' switching; every output reads 0 while the simulation is off."
+            },
+            {
+              "name": "truth",
+              "shape": "table",
+              "description": "The truth table of the whole circuit: columns In1.., Out1.. (the INPUT and OUTPUT gates in reading order) and one row of 0/1 values per input combination, counting up in binary with In1 as the highest bit. Empty without inputs or outputs or with more than 8 inputs. Each row is simulated from a blank circuit, so a latch's hold row shows no stored value."
+            }
+          ],
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/logic-circuit@2/schemas/circuit.schema.json",
+                "title": "Logic circuit",
+                "description": "The circuit of a <webwriter-logic-circuit>: its gates and the wires between their ports, both as lists of strings. Both keys are optional; a missing one is an empty list. The widget ignores entries it cannot read (an unknown type, a wrong port name, a wire between two outputs or two inputs, or to a gate that is not there) but keeps them in the block; importing a .json file with such an entry fails. The switch state of the inputs is not stored: every input starts off. The widget exports and imports the same object as a .json file.",
+                "type": "object",
+                "properties": {
+                  "gates": {
+                    "description": "The gates on the board, in any order.",
+                    "type": "array",
+                    "items": {
+                      "description": "A gate as `id|TYPE|left|top`. `id`: a whole number, 0 or more; give each gate its own (new gates get the highest id plus 1). `TYPE`: NOT; AND, OR, NAND, NOR, XOR or XNOR, with two inputs; SPLITTER, which copies its input to two outputs; INPUT, a switch that readers click; OUTPUT, a lamp that shows the value it receives. `left`, `top`: the gate's top-left corner in board pixels, written with `px`. The board is 3000 × 2000 px and opens at 100 % with the point (1500, 1000) in the view's top-left corner; at the default widget width, gates within `left` 1580–2060 and `top` 1100–1220 show without panning. The view is about 63 px taller, and `top` may be 63 px larger, for each sidebar entry beyond five (INPUT and OUTPUT are always entries; a gate type whose limit is 0 is hidden), up to about 1500 with all ten. A gate takes about 60 × 60 px. Connections name the gate by its key: the lowercase type, `Gate` and the id, such as `andGate3`.",
+                      "type": "string",
+                      "pattern": "^\\d+\\|(NOT|AND|OR|NAND|NOR|XOR|XNOR|SPLITTER|INPUT|OUTPUT)\\|-?\\d+(\\.\\d+)?(px)?\\|-?\\d+(\\.\\d+)?(px)?$",
+                      "examples": [
+                        "0|INPUT|1600px|1150px",
+                        "3|AND|1720px|1200px"
+                      ]
+                    }
+                  },
+                  "connections": {
+                    "description": "The wires, in any order.",
+                    "type": "array",
+                    "items": {
+                      "description": "A wire as `outPort|inPort`, from an output port to an input port; the reverse order is read too. A port is the gate's key followed by the port name. INPUT: `Out`. OUTPUT: `In1`. NOT: `In1`, `Out`. AND, OR, NAND, NOR, XOR, XNOR: `In1` (upper), `In2` (lower), `Out`. SPLITTER: `In1`, `Out2` (upper), `Out3` (lower), both carrying the input. Give each port at most one wire, as the board does: to use a signal twice, wire it into a SPLITTER, and chain splitters for more copies. An unconnected second input reads 0; a gate with no connected input sends no signal.",
+                      "type": "string",
+                      "pattern": "^[a-z]+Gate\\d+(In[12]|Out[23]?)\\|[a-z]+Gate\\d+(In[12]|Out[23]?)$",
+                      "examples": [
+                        "inputGate0Out|andGate3In1",
+                        "splitterGate4Out2|xorGate0In2"
+                      ]
+                    }
+                  }
+                },
+                "examples": [
+                  {
+                    "gates": [
+                      "0|INPUT|1600px|1150px",
+                      "1|NOT|1710px|1150px",
+                      "2|OUTPUT|1820px|1150px"
+                    ],
+                    "connections": [
+                      "inputGate0Out|notGate1In1",
+                      "notGate1Out|outputGate2In1"
+                    ]
+                  }
+                ]
+              },
+              "description": "The circuit: its gates with their positions, and the wires between their ports."
+            }
+          ]
         }
       ],
       "exports": [

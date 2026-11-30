@@ -49,9 +49,15 @@ const MAX_TICKS = 200;
 type Texts = { msg: MsgFn };
 
 /**
+ * Logic circuit board for digital logic. Readers drag gates (NOT, AND, OR, NAND, NOR, XOR, XNOR), splitters, inputs (switches) and outputs (lamps) from the sidebar onto the board, wire them, switch the inputs and watch the signals and the truth tables of single gates. Use it to explore a given circuit, such as a half adder or a latch, or as a construction task with gate limits; answers are not checked. The circuit is the data block; without one the board starts empty.
+ *
+ * Converts to a `table` and to `text/csv` (the circuit's truth table, as the `truth` signal), to `image/svg+xml` (the drawing with IEC symbols) and to `.json` (the data block, which it also imports, replacing the circuit).
+ *
  * @summary Logic circuit simulator widget for composing and simulating digital circuits with logic gates.
  *
  * @tag webwriter-logic-circuit
+ *
+ * @data {schemas/circuit.schema.json} - The circuit: its gates with their positions, and the wires between their ports.
  *
  * @cssprop --circuit-background - Background color of the workspace
  * @cssprop --ww-text-color - Text color, from the document theme
@@ -60,36 +66,28 @@ type Texts = { msg: MsgFn };
  * @csspart board - The workspace the gates sit on
  * @csspart gate - Styles individual gate components on the board
  * @csspart line - Styles the connecting lines between gates
- *
- * @signal outputs - The values (0 or 1) at the output gates in reading order (top to bottom, then left to right), as a series. Every output reads 0 while the simulation is off.
- * @signal truth - The truth table of the circuit as a table with the columns In1.., Out1.. (inputs and outputs in reading order). It is empty for a circuit without inputs or outputs or with more than 8 inputs. A circuit with a loop gives the state it settles in from all inputs off.
- *
- * Conversions: `table` (truth table, both gates in reading order), `text/csv` (the truth table), `image/svg+xml` (the circuit with rectangular IEC symbols; inputs show their switch state) and `.json` (the data block `{gates, connections}`, which can be imported again). The truth table, CSV and SVG drop gate limits and settings; only the JSON file carries the full circuit. Importing a JSON file replaces the circuit.
- *
- * @slot data - Direct application/json block storing gates and connections.
- *
- * @attr {number} simulation-delay - Delay (in ms) between simulation ticks
- * @attr {number} allow-simulation - Whether simulation is enabled (1 = enabled, 0 = disabled)
- * @attr {number} not-gate-allowed - Whether NOT gates are allowed (-1 = unlimited, 0+ = limited)
- * @attr {number} and-gate-allowed - Whether AND gates are allowed
- * @attr {number} or-gate-allowed - Whether OR gates are allowed
- * @attr {number} nand-gate-allowed - Whether NAND gates are allowed
- * @attr {number} nor-gate-allowed - Whether NOR gates are allowed
- * @attr {number} xor-gate-allowed - Whether XOR gates are allowed
- * @attr {number} xnor-gate-allowed - Whether XNOR gates are allowed
- * @attr {number} splitter-allowed - Whether splitters are allowed
  */
 @customElement('webwriter-logic-circuit')
 export class WebwriterLogicCircuit extends Settings(LitElementWw, {
+    /** Whether readers see the Simulate checkbox: 1 shows it, so they can stop and restart the simulation; 0 hides it. The simulation runs in both cases. */
     allowSimulation: { group: "simulation", type: Number, default: 1, min: 0, max: 1, step: 1, attribute: "allowsimulation", label: (widget: Texts) => ({ _: widget.msg("Allow simulation") }) },
+    /** Milliseconds between simulation ticks. A signal passes one gate per tick, so lower values settle faster. */
     simulationDelay: { group: "simulation", type: Number, default: 500, min: 0, unit: "ms", attribute: "simulationdelay", label: (widget: Texts) => ({ _: widget.msg("Simulation delay") }) },
+    /** How many NOT gates the circuit may hold: -1 any number, 0 hides NOT in the sidebar, N > 0 at most N. */
     notGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "notgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOT gate limit") }) },
+    /** How many AND gates the circuit may hold: -1 any number, 0 hides AND in the sidebar, N > 0 at most N. */
     andGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "andgateallowed", label: (widget: Texts) => ({ _: widget.msg("AND gate limit") }) },
+    /** How many OR gates the circuit may hold: -1 any number, 0 hides OR in the sidebar, N > 0 at most N. */
     orGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "orgateallowed", label: (widget: Texts) => ({ _: widget.msg("OR gate limit") }) },
+    /** How many NAND gates the circuit may hold: -1 any number, 0 hides NAND in the sidebar, N > 0 at most N. */
     nandGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "nandgateallowed", label: (widget: Texts) => ({ _: widget.msg("NAND gate limit") }) },
+    /** How many NOR gates the circuit may hold: -1 any number, 0 hides NOR in the sidebar, N > 0 at most N. */
     norGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "norgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOR gate limit") }) },
+    /** How many XNOR gates the circuit may hold: -1 any number, 0 hides XNOR in the sidebar, N > 0 at most N. */
     xnorGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "xnorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XNOR gate limit") }) },
+    /** How many XOR gates the circuit may hold: -1 any number, 0 hides XOR in the sidebar, N > 0 at most N. */
     xorGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "xorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XOR gate limit") }) },
+    /** How many splitters the circuit may hold: -1 any number, 0 hides the splitter in the sidebar, N > 0 at most N. */
     splitterAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "splitterallowed", label: (widget: Texts) => ({ _: widget.msg("Splitter limit") }) },
 }) {
     static shadowRootOptions = {
@@ -98,6 +96,13 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
     };
 
     static styles = Styles;
+
+    static signals = {
+        /** The values at the OUTPUT gates in reading order (top to bottom, then left to right): 1 for on, 0 for off. They follow the readers' switching; every output reads 0 while the simulation is off. */
+        outputs: { shape: 'series', label: 'Outputs' },
+        /** The truth table of the whole circuit: columns In1.., Out1.. (the INPUT and OUTPUT gates in reading order) and one row of 0/1 values per input combination, counting up in binary with In1 as the highest bit. Empty without inputs or outputs or with more than 8 inputs. Each row is simulated from a blank circuit, so a latch's hold row shows no stored value. */
+        truth: { shape: 'table', label: 'Truth table' },
+    };
 
     /** The scene draws with WebGL where the browser has it and with SVG elsewhere. */
     static scopedElements: Record<string, CustomElementConstructor> = {
@@ -137,6 +142,7 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         drawer: true,
         load: (locale) => import(`../../localization/generated/${locale}.ts`),
     });
+    /** @internal */
     readonly msg = this.localize.msg;
 
     /** The JSON data block: `{gates: string[], connections: string[]}`. A gate is `id|TYPE|left|top`, a connection `outputId|inputId`. */
@@ -152,23 +158,28 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
     #drag = new Drag(this, { viewport: this.#viewport.core });
     #shortcuts = new Shortcuts(this);
 
-    /** The keys of the selected gates and wires. */
+    /** @internal The keys of the selected gates and wires. */
     @state() accessor selection: ReadonlySet<string> = new Set();
-    /** The signals at the ports while the circuit simulates. */
+    /** @internal The signals at the ports while the circuit simulates. */
     @state() accessor levels: Signals = new Map();
-    /** The input gates that are switched on. */
+    /** @internal The input gates that are switched on. Not saved: every input starts off. */
     @state() accessor on: ReadonlySet<string> = new Set();
-    /** The gates that show their truth table. */
+    /** @internal The gates that show their truth table. */
     @state() accessor tables: ReadonlySet<string> = new Set();
+    /** @internal Whether the Simulate checkbox is checked. Not saved: the simulation starts on. */
     @state() accessor simulate = true;
+    /** @internal Whether the "Show all truth tables" switch is on. */
     @state() accessor allTables = false;
+    /** @internal Whether the instructions panel is open. */
     @state() accessor instructionsOpen = false;
+    /** @internal The open context menu of a gate. */
     @state() accessor menu: { gate: Gate; x: number; y: number } | null = null;
+    /** @internal Whether gates are dragged over the trash can. */
     @state() accessor overTrash = false;
 
     #outputs = signal<number[]>([]);
     #structureVersion = signal(0);
-    /** What other widgets read: see `@signal` in the class description. */
+    /** @internal The readable signals that `static signals` declares. */
     readonly signals = {
         outputs: computed(() => this.#outputs.get()),
         truth: computed(() => {
@@ -216,6 +227,13 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         const structure = gates.map((gate) => gate.key).join() + '|' + wires.map((wire) => wire.key).join();
         if (structure !== this.#structure) {
             this.#structure = structure;
+            // A new gate may take the id of a removed one: it must not inherit the removed gate's switch, table, selection or menu.
+            const keys = new Set([...gates, ...wires].map((entry) => entry.key));
+            const present = (set: ReadonlySet<string>) => ([...set].every((key) => keys.has(key)) ? set : new Set([...set].filter((key) => keys.has(key))));
+            this.on = present(this.on);
+            this.tables = present(this.tables);
+            this.selection = present(this.selection);
+            if (this.menu && !keys.has(this.menu.gate.key)) this.menu = null;
             this.#structureVersion.set(this.#structureVersion.get() + 1);
             this.#restart();
         }
@@ -493,7 +511,7 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         return html`
             <sl-menu style="left: ${x}px; top: ${y}px">
                 ${hasTruthTable(gate.type) ? html`<sl-menu-item type="checkbox" ?checked=${this.tables.has(gate.key)} @click=${() => this.#flipTable(gate.key)}>
-                    ${gate.type === 'XOR' ? this.msg("Show truth table") : this.msg("Show Truthtable")}</sl-menu-item>` : nothing}
+                    ${this.msg("Show truth table")}</sl-menu-item>` : nothing}
                 <sl-menu-item @click=${() => this.#remove(new Set([gate.key]))}>${this.msg("Delete")}</sl-menu-item>
             </sl-menu>`;
     }

@@ -10,6 +10,7 @@ export const LIMIT_SETTING = {
     NOR: "norGateAllowed",
     XNOR: "xnorGateAllowed",
     XOR: "xorGateAllowed",
+    SPLITTER: "splitterAllowed",
 } as const;
 export type LimitedType = keyof typeof LIMIT_SETTING;
 

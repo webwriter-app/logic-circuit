@@ -85,6 +85,87 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
     assert.equal(source.querySelector(".sidebar-counter")!.textContent!.trim(), "1/1", "counter after");
   });
 
+  it("limits splitters like the gates", async function () {
+    const w = await mount(freeBlock([], [], 'splitterallowed="1"'), edit);
+    await frame();
+    const root = w.shadowRoot!;
+    const source = root.querySelector('.sidebar-item[aria-label="SPLITTER"]')!;
+    assert.equal(source.querySelector(".sidebar-counter")!.textContent!.trim(), "0/1", "counter before");
+    const area = root.querySelector(".workspace")!.getBoundingClientRect();
+    for (const dy of [100, 200]) await drag(source, center(source), { clientX: area.left + 300, clientY: area.top + dy });
+    await until(() => data(w).gates.length >= 1, "first splitter");
+    await frame(); await frame();
+    assert.equal(data(w).gates.length, 1, "the second splitter was refused");
+    assert.equal(source.querySelector(".sidebar-counter")!.textContent!.trim(), "1/1", "counter after");
+    w.setAttribute("splitterallowed", "0");
+    await w.updateComplete;
+    assert.equal(getComputedStyle(source).display, "none", "splitterallowed=0 hides the splitter");
+    for (const type of ["INPUT", "OUTPUT"]) assert.notEqual(getComputedStyle(root.querySelector(`.sidebar-item[aria-label="${type}"]`)!).display, "none", `${type} stays`);
+  });
+
+  it("names the truth table item of the gate menu the same for every gate", async function () {
+    const w = await mount(snippet(), edit);
+    await loaded(w);
+    const root = w.shadowRoot!;
+    const item = async (key: string) => {
+      contextMenu(w, center(node(w, key)));
+      await until(() => root.querySelector("sl-menu-item"), `menu of ${key}`);
+      const text = root.querySelector("sl-menu-item")!.textContent!.trim();
+      w.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+      await until(() => !root.querySelector("sl-menu"), "menu closed");
+      return text;
+    };
+    same([await item("andGate1"), await item("splitterGate4"), await item("xorGate0")], ["Show truth table", "Show truth table", "Show truth table"], "English");
+    w.setAttribute("lang", "de");
+    await until(() => root.querySelector("#simCheckbox")!.textContent!.includes("Simulieren"), "German");
+    assert.equal(await item("andGate1"), "Wahrheitstabelle anzeigen", "the translation applies");
+  });
+
+  it("starts a gate off that takes the id of a deleted one", async function () {
+    const w = await mount(freeBlock(["0|XOR|1700px|1100px", "1|INPUT|1600px|1200px"]), edit);
+    await loaded(w, 2, 0);
+    const root = w.shadowRoot!;
+    const area = root.querySelector(".workspace")!.getBoundingClientRect();
+    const add = async (type: string, count: number, dx: number) => {
+      const source = root.querySelector(`.sidebar-item[aria-label="${type}"]`)!;
+      await drag(source, center(source), { clientX: area.left + dx, clientY: area.top + 300 });
+      await until(() => nodes(w).length === count, `${type} added`);
+    };
+    const input = () => node(w, "inputGate1").querySelector<HTMLElement>(".gatepointer")!;
+    const switchOn = async () => {
+      input().click();
+      await until(() => input().textContent!.trim() === "true", "input on");
+      select(w, "inputGate1");
+      await until(() => node(w, "inputGate1").hasAttribute("selected"), "input selected");
+    };
+    // Deleted in the widget.
+    await switchOn();
+    w.deleteSelection();
+    await until(() => nodes(w).length === 1, "input deleted");
+    await add("INPUT", 2, 150);
+    assert.match(data(w).gates[1], /^1\|INPUT\|/, "the new input takes the id");
+    assert.equal(input().textContent!.trim(), "false", "the new input starts off");
+    // Removed by outside changes of the block.
+    await switchOn();
+    block(w).textContent = JSON.stringify({ gates: ["0|XOR|1700px|1100px"], connections: [] });
+    await until(() => nodes(w).length === 1, "input removed");
+    contextMenu(w, center(node(w, "xorGate0")));
+    await until(() => root.querySelector("sl-menu-item"), "menu open");
+    root.querySelector<HTMLElement>("sl-menu-item")!.click();
+    await until(() => node(w, "xorGate0").querySelector(".flippedGate"), "table shown");
+    contextMenu(w, center(node(w, "xorGate0")));
+    await until(() => root.querySelector("sl-menu-item"), "menu open again");
+    block(w).textContent = JSON.stringify({ gates: [], connections: [] });
+    await until(() => nodes(w).length === 0, "XOR removed");
+    assert.isNull(root.querySelector("sl-menu"), "the menu of the removed XOR closed");
+    await add("XOR", 1, 300);
+    await add("INPUT", 2, 150);
+    same(data(w).gates.map((entry: string) => entry.split("|").slice(0, 2).join("|")), ["0|XOR", "1|INPUT"], "the new gates take the ids");
+    assert.isNull(node(w, "xorGate0").querySelector(".flippedGate"), "the new XOR shows its symbol");
+    assert.equal(input().textContent!.trim(), "false", "the new input starts off");
+    assert.isFalse(node(w, "inputGate1").hasAttribute("selected"), "the new input is not selected");
+  });
+
   it("moves a gate by a drag and writes its position as one undo step", async function () {
     const w = await mount(snippet(), edit);
     await loaded(w);
@@ -476,6 +557,9 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> data and
     assert.deepEqual(w.signals.truth.get().rows[3], [1, 1, 0, 1]);
     assert.deepEqual(w.signals.truth.get().columns, ["In1", "In2", "Out1", "Out2"]);
     assert.strictEqual(w.signals.outputs, w.signals.outputs, "stable instance");
+    const declared = (w.constructor as unknown as { signals: Record<string, { shape: string }> }).signals;
+    assert.deepEqual(Object.fromEntries(Object.entries(declared).map(([name, { shape }]) => [name, shape])), { outputs: "series", truth: "table" }, "static signals declare every published signal with its shape");
+    assert.sameMembers(Object.keys(w.signals), Object.keys(declared), "every published signal is declared");
     const checkbox = w.shadowRoot!.querySelector("#simCheckbox") as any;
     checkbox.checked = false;
     checkbox.dispatchEvent(new CustomEvent("sl-change", { bubbles: true, composed: true }));
