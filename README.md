@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Logic Circuit (`@webwriter/logic-circuit@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/logic-circuit`
+# Logic Circuit (`@webwriter/logic-circuit@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/logic-circuit`
 
 Create and simulate circuits with logic gates (AND, OR, XOR, etc.).
 <!-- webwriter:metadata:end -->
