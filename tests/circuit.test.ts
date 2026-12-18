@@ -375,6 +375,18 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
     sw.dispatchEvent(new CustomEvent("sl-change", { bubbles: true, composed: true }));
     await until(() => node(w, "xorGate0").querySelector(".flippedGate table"), "table in the XOR");
     assert.isNull(node(w, "inputGate2").querySelector(".flippedGate"), "input gates have none");
+    const xor = node(w, "xorGate0").querySelector<HTMLTableElement>(".flippedGate table")!;
+    assert.equal(xor.getAttribute("aria-label"), "XOR");
+    const heads = (table: Element) => [...table.querySelectorAll('thead th[scope="col"]')].map(cell => cell.textContent);
+    assert.deepEqual(heads(xor), ["Input A", "Input B", "Output"]);
+    assert.deepEqual([...xor.tBodies[0].rows].map(row => [...row.cells].map(cell => cell.textContent).join("")), ["000", "011", "101", "110"]);
+    const splitter = node(w, "splitterGate4").querySelector<HTMLTableElement>(".flippedGate table")!;
+    assert.deepEqual(heads(splitter), ["Input", "Output"]);
+    assert.equal(splitter.tBodies[0].rows[0].cells[0].rowSpan, 2);
+    for (const tooltip of w.shadowRoot!.querySelectorAll(".tooltipcontent")) {
+      assert.lengthOf(tooltip.querySelectorAll("table"), 1);
+      assert.equal(heads(tooltip).length, tooltip.querySelectorAll("tbody tr:first-child td").length);
+    }
   });
 
   it("reads an outside change of the block", async function () {
@@ -425,6 +437,30 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
     assert.isTrue(root.querySelector(".instructions")!.classList.contains("open"));
   });
 
+  it("gives each paired port and the input switch a distinct hit area", async function () {
+    const w = await mount(freeBlock(["0|SPLITTER|1540px|1130px", "1|XOR|1670px|1130px", "2|INPUT|1600px|1325px"]), edit);
+    await loaded(w, 3, 0);
+    const root = w.shadowRoot!;
+    for (const width of [768, 300]) {
+      mountHost().style.width = width + "px";
+      await frame(); await frame();
+      for (const [gate, upper, lower] of [["splitterGate0", "Out2", "Out3"], ["xorGate1", "In1", "In2"]]) {
+        const a = port(w, gate, upper), b = port(w, gate, lower);
+        a.scrollIntoView({ block: "center" });
+        const top = a.getBoundingClientRect(), bottom = b.getBoundingClientRect();
+        assert.isAtLeast(Math.min(top.width, top.height, bottom.width, bottom.height), 24);
+        assert.isAtMost(top.bottom, bottom.top, gate);
+        assert.equal(root.elementFromPoint(top.left + 12, top.bottom - 1), a);
+        assert.equal(root.elementFromPoint(bottom.left + 12, bottom.top + 1), b);
+        assert.equal(a.tabIndex, 0);
+        assert.equal(b.tabIndex, 0);
+      }
+      const toggle = node(w, "inputGate2").querySelector("button.gatepointer")!.getBoundingClientRect();
+      assert.isAtMost(toggle.right, port(w, "inputGate2", "Out").getBoundingClientRect().left);
+      assert.isAtMost(toggle.bottom, root.querySelector(".infoButton")!.getBoundingClientRect().top);
+    }
+  });
+
   it("stacks the palette above the board in a narrow widget and beside it in a wide one", async function () {
     mountHost().style.width = "300px";
     const narrow = await mount(snippet(), edit);
@@ -436,6 +472,9 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
     const wide = await mount(snippet(), edit);
     await loaded(wide);
     assert.equal(direction(wide), "row", "wide");
+    const output = wide.shadowRoot!.querySelector<HTMLElement>(".port[data-ww-link]")!;
+    assert.isAtLeast(output.offsetWidth, 24);
+    assert.isAtLeast(output.offsetHeight, 24);
   });
 
   it("follows the document's text color, font and accent", async function () {
@@ -474,6 +513,7 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> data and
     const w = await mount(snippet(), edit);
     const table = w.toTable() as HTMLTableElement;
     assert.equal(table.localName, "table");
+    assert.lengthOf(table.querySelectorAll('thead th[scope="col"]'), 4);
     assert.deepEqual([...table.tHead!.rows[0].cells].map(c => c.textContent), ["In1", "In2", "Out1", "Out2"]);
     assert.deepEqual([...table.tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent).join("")), ["0000", "0110", "1010", "1101"]);
     const empty = await mount(freeBlock([], []), edit);
@@ -498,19 +538,19 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> data and
     }
     assert.isNull(doc.querySelector("parsererror"));
     assert.deepEqual(JSON.parse(await w.exportJson().text()), { gates: GATES, connections: CONS });
-    assert.deepEqual(Object.keys((w.constructor as any).convertTo).sort(), [".json", "image/svg+xml", "table", "text/csv"]);
+    assert.deepEqual((w.constructor as any).conversions, { table: { to: "toTable" } });
   });
 
   it("imports a JSON circuit only when the apply function runs, and round-trips the export", async function () {
     const w = await mount(freeBlock([], []), edit);
-    const apply = await w.importJson(asFile(halfAdderJson, "circuit.json", "application/json"));
+    const apply = await w.importJson([asFile(halfAdderJson, "circuit.json", "application/json")]);
     assert.deepEqual(data(w).gates, [], "unchanged before apply");
     apply();
     await loaded(w);
     assert.deepEqual(data(w), { gates: GATES, connections: CONS });
     const again = mountHost().appendChild(document.createElement("div")).appendChild(Object.assign(document.createElement("webwriter-logic-circuit"), { innerHTML: '<script type="application/json" slot="data">{"gates":[],"connections":[]}</script>' })) as Widget;
     await again.updateComplete;
-    (await again.importJson(await w.exportJson()))();
+    (await again.importJson([await w.exportJson()]))();
     await until(() => data(again).gates.length === 8, "circuit imported");
     assert.deepEqual(data(again), data(w), "round trip");
   });
@@ -519,7 +559,7 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> data and
     const w = await mount(snippet(), edit);
     for (const text of ["not json", "[]", '{"gates":["0|AND|1px|1px","0|AND|2px|2px"],"connections":[]}', '{"gates":["0|AND|1px|1px"],"connections":["andGate0Out|orGate9In1"]}', '{"gates":["x|FOO|1|1"],"connections":[]}']) {
       let message = "";
-      try { await w.importJson(asFile(text, "x.json", "application/json")); } catch (error) { message = (error as Error).message; }
+      try { await w.importJson([asFile(text, "x.json", "application/json")]); } catch (error) { message = (error as Error).message; }
       assert.isNotEmpty(message, text);
     }
     assert.deepEqual(data(w), { gates: GATES, connections: CONS });
@@ -539,31 +579,30 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> data and
   it("renumbers the signals when an output gate is moved above another", async function () {
     const w = await mount(snippet(), edit);
     await loaded(w);
-    assert.deepEqual(w.signals.truth.get().rows[1], [0, 1, 1, 0]);
+    assert.deepEqual(w.signals.truth.signal.get().rows[1], [0, 1, 1, 0]);
     const lower = node(w, "outputGate7");
     const from = center(lower);
     await drag(lower, from, { clientX: from.clientX, clientY: from.clientY - 150 });
     await until(() => data(w).gates[7] !== GATES[7], "position written");
-    await until(() => w.signals.truth.get().rows[1].join() === "0,1,0,1", "carry is now Out1");
+    await until(() => w.signals.truth.signal.get().rows[1].join() === "0,1,0,1", "carry is now Out1");
   });
 
   it("publishes the output values and the truth table as signals", async function () {
     const w = await mount(snippet(`simulationdelay="20"`), edit);
     await loaded(w);
-    assert.deepEqual(w.signals.outputs.get(), [0, 0]);
+    assert.deepEqual(w.signals.outputs.signal.get(), [0, 0]);
     node(w, "inputGate2").querySelector<HTMLElement>("button.gatepointer")!.click();
     node(w, "inputGate3").querySelector<HTMLElement>("button.gatepointer")!.click();
-    await until(() => w.signals.outputs.get().join() === "0,1", "carry on");
-    assert.deepEqual(w.signals.truth.get().rows[3], [1, 1, 0, 1]);
-    assert.deepEqual(w.signals.truth.get().columns, ["In1", "In2", "Out1", "Out2"]);
-    assert.strictEqual(w.signals.outputs, w.signals.outputs, "stable instance");
-    const declared = (w.constructor as unknown as { signals: Record<string, { shape: string }> }).signals;
-    assert.deepEqual(Object.fromEntries(Object.entries(declared).map(([name, { shape }]) => [name, shape])), { outputs: "series", truth: "table" }, "static signals declare every published signal with its shape");
-    assert.sameMembers(Object.keys(w.signals), Object.keys(declared), "every published signal is declared");
+    await until(() => w.signals.outputs.signal.get().join() === "0,1", "carry on");
+    assert.deepEqual(w.signals.truth.signal.get().rows[3], [1, 1, 0, 1]);
+    assert.deepEqual(w.signals.truth.signal.get().columns, ["In1", "In2", "Out1", "Out2"]);
+    assert.strictEqual(w.signals.outputs.signal, w.signals.outputs.signal, "stable instance");
+    const declared: Record<string, { shape: string }> = w.signals;
+    assert.deepEqual(Object.fromEntries(Object.entries(declared).map(([name, { shape }]) => [name, shape])), { outputs: "series", truth: "table" }, "each published signal declares its shape");
     const checkbox = w.shadowRoot!.querySelector("#simCheckbox") as any;
     checkbox.checked = false;
     checkbox.dispatchEvent(new CustomEvent("sl-change", { bubbles: true, composed: true }));
-    await until(() => w.signals.outputs.get().join() === "0,0", "outputs read 0 while the simulation is off");
+    await until(() => w.signals.outputs.signal.get().join() === "0,0", "outputs read 0 while the simulation is off");
   });
 });
 

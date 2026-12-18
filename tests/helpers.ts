@@ -68,8 +68,11 @@ export async function loaded(w: Widget, gates = 8, lines = 8) {
 }
 export function transactions(w: Widget) {
   const log: string[] = [];
-  w.addEventListener("ww-transactionstart", () => log.push("start"));
-  w.addEventListener("ww-transactionend", () => log.push("end"));
+  w.addEventListener("ww-transaction", (event: Event) => {
+    log.push("start");
+    const { signal } = (event as CustomEvent<{ signal: AbortSignal }>).detail;
+    signal.addEventListener("abort", () => log.push("end"), { once: true });
+  });
   return log;
 }
 /** A pointer drag from one point to another, as a reader makes it. */

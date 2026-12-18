@@ -1,5 +1,5 @@
 import { css } from 'lit';
-import '@shoelace-style/shoelace/dist/themes/light.css';
+import '@webwriter/lit/shoelace.css';
 
 export const Styles = css`
     :host {
@@ -62,7 +62,8 @@ export const Styles = css`
     .workspace {
         flex: 1;
         min-width: 0;
-        min-height: 360px;
+        /* Leave room for the bottom controls below the examples when the palette stacks. */
+        min-height: 540px;
         position: relative;
         overflow: hidden;
         z-index: 1;
@@ -239,6 +240,18 @@ export const Styles = css`
         cursor: pointer;
     }
 
+    button.gatepointer {
+        min-height: 24px;
+    }
+
+    /* Leave the right-hand strip of an input gate to its output port. */
+    ww-node button.gatepointer {
+        left: 1px;
+        transform: translateY(-50%);
+        width: 36px;
+        padding-inline: 0;
+    }
+
     div.gatepointer {
         cursor: default;
     }
@@ -254,9 +267,9 @@ export const Styles = css`
 
     .port {
         position: absolute;
-        width: 18px;
-        height: 18px;
-        margin: -9px;
+        width: 24px;
+        height: 24px;
+        margin: -12px;
         display: grid;
         place-items: center;
         cursor: pointer;
@@ -317,18 +330,23 @@ export const Styles = css`
         background-color: #b4b4b4;
     }
 
-    td.highlight {
+    tr[aria-current="true"] td {
         --highlight: color-mix(in srgb, var(--ww-theme-accent-1) 45%, white);
         background-color: var(--highlight, #8da7fc);
     }
 
-    .vertical-line {
-        border-radius: 0px;
-        border-left: 0.5px solid black;
-        background-color: white;
-        padding: 0px;
-        margin: 0px;
-        width: 0px;
+    table :is(th, td):last-child {
+        border-inline-start: 1px solid currentColor;
+    }
+
+    /* Gate symbols are small. Keep the table headings available to assistive technology. */
+    .flippedGate thead, .tooltip-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
     }
 
     sl-menu {
@@ -352,14 +370,6 @@ export const Styles = css`
         left: 30px;
         z-index: 13;
         background-color: transparent;
-    }
-
-    @media (pointer: coarse) {
-        .port {
-            width: 24px;
-            height: 24px;
-            margin: -12px;
-        }
     }
 
     /* A narrow widget puts the gate palette above the board. */

@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Logic Circuit (`@webwriter/logic-circuit@2.2.0`)
-[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/logic-circuit`
+# Logic Circuit (`@webwriter/logic-circuit@2.3.0`)
+[License: MIT](LICENSE) · Version 2.3.0 · `npm install @webwriter/logic-circuit`
 
 Create and simulate circuits with logic gates (AND, OR, XOR, etc.).
 <!-- webwriter:metadata:end -->
@@ -144,7 +144,7 @@ Converts to a `table` and to `text/csv` (the circuit's truth table, as the `trut
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
 <details>
-<summary>Halfadder: <code>&lt;webwriter-logic-circuit&gt;</code></summary>
+<summary>Half Adder: <code>&lt;webwriter-logic-circuit&gt;</code></summary>
 
 ```html
 <webwriter-logic-circuit id="ww-5c046e59-9ab6-4c1c-9298-180636095471"><script type="application/json" slot="data">{"gates":["0|XOR|1970px|1226px","1|AND|1969px|1309px","2|INPUT|1601px|1117px","3|INPUT|1610px|1206px","4|SPLITTER|1716px|1125px","5|SPLITTER|1720px|1207px","6|OUTPUT|2058px|1225px","7|OUTPUT|2063px|1309px"],"connections":["inputGate2Out|splitterGate4In1","inputGate3Out|splitterGate5In1","splitterGate4Out3|andGate1In1","splitterGate4Out2|xorGate0In1","splitterGate5Out2|xorGate0In2","splitterGate5Out3|andGate1In2","xorGate0Out|outputGate6In1","andGate1Out|outputGate7In1"]}</script></webwriter-logic-circuit>
@@ -153,7 +153,7 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 <details>
-<summary>RS-FlipFlop: <code>&lt;webwriter-logic-circuit&gt;</code></summary>
+<summary>RS Flip-Flop: <code>&lt;webwriter-logic-circuit&gt;</code></summary>
 
 ```html
 <webwriter-logic-circuit id="ww-1abdc33a-e482-4055-a621-7635bd97f8a1"><script type="application/json" slot="data">{"gates":["0|INPUT|1599px|1164px","1|INPUT|1600px|1325px","2|NAND|1722px|1196px","3|NAND|1756px|1388px","4|SPLITTER|1826px|1198px","5|SPLITTER|1874px|1377px","6|OUTPUT|2013px|1162px","7|OUTPUT|2015px|1324px"],"connections":["inputGate0Out|nandGate2In1","inputGate1Out|nandGate3In2","nandGate2Out|splitterGate4In1","splitterGate4Out3|nandGate3In1","nandGate3Out|splitterGate5In1","splitterGate5Out2|nandGate2In2","splitterGate4Out2|outputGate6In1","splitterGate5Out3|outputGate7In1"]}</script></webwriter-logic-circuit>
@@ -162,10 +162,10 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 ## Snippets
-Examples and templates that WebWriter inserts as they are: Halfadder (`@webwriter/logic-circuit/snippets/halfadder.html`), RS-FlipFlop (`@webwriter/logic-circuit/snippets/RS-FlipFlop.html`).
+Examples and templates that WebWriter inserts as they are: Half Adder (`@webwriter/logic-circuit/snippets/halfadder.html`), RS Flip-Flop (`@webwriter/logic-circuit/snippets/RS-FlipFlop.html`).
 
 *Attributes configure a widget in HTML; properties, methods and events are its JavaScript API. Signals are values a widget publishes; a widget with an id publishes them as `#id[signal]`, which another widget's effect attribute reads. Editing config describes how [WebWriter](https://webwriter.app) treats the widget.*
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

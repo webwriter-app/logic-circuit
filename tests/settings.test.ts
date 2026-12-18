@@ -1,4 +1,5 @@
 /// <reference types="mocha" />
+import { widgetControls } from "@webwriter/widget/widget-options";
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
@@ -38,7 +39,7 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
 
   it("names the old attributes and the limits in the editor options", async function () {
     const w = await mount(snippet(), edit);
-    const o = w.options as any;
+    const o = widgetControls(w).fields as Record<string, any>;
     assert.deepEqual(Object.keys(o), ["allowSimulation", "simulationDelay", "notGateAllowed", "andGateAllowed", "orGateAllowed", "nandGateAllowed", "norGateAllowed", "xnorGateAllowed", "xorGateAllowed", "splitterAllowed"], "names");
     assert.deepEqual([o.notGateAllowed.attribute, o.simulationDelay.attribute, o.simulationDelay.unit, o.notGateAllowed.min, o.allowSimulation.max], ["notgateallowed", "simulationdelay", "ms", -1, 1], "fields");
     assert.equal(o.notGateAllowed.label._, "NOT gate limit", "label");
@@ -52,7 +53,7 @@ for (const { mode, edit } of modes) describe(`<webwriter-logic-circuit> ${mode} 
     let optionsChanged = 0; w.addEventListener("optionschange", () => optionsChanged++);
     w.setAttribute("lang", "de");
     await until(() => root.querySelector("#simCheckbox")!.textContent!.includes("Simulieren"), "widget text in German");
-    await until(() => (w.options as any).notGateAllowed.label._ === "Limit für NICHT-Gatter", "drawer label in German");
+    await until(() => (w.options as any).limits.controls.notGateAllowed.label._ === "Limit für NICHT-Gatter", "drawer label in German");
     assert.isAbove(optionsChanged, 0, "optionschange was sent");
     node(w, "xorGate0").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, clientX: 50, clientY: 50 }));
     await until(() => root.querySelector("sl-menu")?.textContent?.includes("Löschen"), "gate menu in German");

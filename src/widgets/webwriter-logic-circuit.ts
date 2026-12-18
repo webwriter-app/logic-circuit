@@ -1,3 +1,4 @@
+import { checkFileSize } from '@webwriter/widget/messages/shared';
 import { html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { LitElementWw, computed, signal } from '@webwriter/lit';
@@ -29,7 +30,7 @@ import remove from '@tabler/icons/outline/circle-x.svg';
 import trash from '@tabler/icons/outline/trash.svg';
 
 import { Styles } from '../components/styles';
-import { gateBox, truthTableWithHeader } from '../components/gate-view';
+import { gateBox, gateTruthTable } from '../components/gate-view';
 import { addGate, canConnect, moveGates, parseGates, parseWires, remove as removeEntries, wireEntry, type Gate } from '../model/circuit';
 import { GATE_TYPES, LIMIT_SETTING, PORTS, hasTruthTable, truthRowIndex, type GateType, type LimitedType } from '../model/gates';
 import { same, start, step, type Signals } from '../model/simulation';
@@ -70,25 +71,25 @@ type Texts = { msg: MsgFn };
 @customElement('webwriter-logic-circuit')
 export class WebwriterLogicCircuit extends Settings(LitElementWw, {
     /** Whether readers see the Simulate checkbox: 1 shows it, so they can stop and restart the simulation; 0 hides it. The simulation runs in both cases. */
-    allowSimulation: { group: "simulation", type: Number, default: 1, min: 0, max: 1, step: 1, attribute: "allowsimulation", label: (widget: Texts) => ({ _: widget.msg("Allow simulation") }) },
+    allowSimulation: { type: "number", default: 1, min: 0, max: 1, step: 1, attribute: "allowsimulation", label: (widget: Texts) => ({ _: widget.msg("Allow simulation") }) },
     /** Milliseconds between simulation ticks. A signal passes one gate per tick, so lower values settle faster. */
-    simulationDelay: { group: "simulation", type: Number, default: 500, min: 0, unit: "ms", attribute: "simulationdelay", label: (widget: Texts) => ({ _: widget.msg("Simulation delay") }) },
+    simulationDelay: { type: "number", default: 500, min: 0, unit: "ms", attribute: "simulationdelay", label: (widget: Texts) => ({ _: widget.msg("Simulation delay") }) },
     /** How many NOT gates the circuit may hold: -1 any number, 0 hides NOT in the sidebar, N > 0 at most N. */
-    notGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "notgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOT gate limit") }) },
+    notGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "notgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOT gate limit") }) },
     /** How many AND gates the circuit may hold: -1 any number, 0 hides AND in the sidebar, N > 0 at most N. */
-    andGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "andgateallowed", label: (widget: Texts) => ({ _: widget.msg("AND gate limit") }) },
+    andGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "andgateallowed", label: (widget: Texts) => ({ _: widget.msg("AND gate limit") }) },
     /** How many OR gates the circuit may hold: -1 any number, 0 hides OR in the sidebar, N > 0 at most N. */
-    orGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "orgateallowed", label: (widget: Texts) => ({ _: widget.msg("OR gate limit") }) },
+    orGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "orgateallowed", label: (widget: Texts) => ({ _: widget.msg("OR gate limit") }) },
     /** How many NAND gates the circuit may hold: -1 any number, 0 hides NAND in the sidebar, N > 0 at most N. */
-    nandGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "nandgateallowed", label: (widget: Texts) => ({ _: widget.msg("NAND gate limit") }) },
+    nandGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "nandgateallowed", label: (widget: Texts) => ({ _: widget.msg("NAND gate limit") }) },
     /** How many NOR gates the circuit may hold: -1 any number, 0 hides NOR in the sidebar, N > 0 at most N. */
-    norGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "norgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOR gate limit") }) },
+    norGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "norgateallowed", label: (widget: Texts) => ({ _: widget.msg("NOR gate limit") }) },
     /** How many XNOR gates the circuit may hold: -1 any number, 0 hides XNOR in the sidebar, N > 0 at most N. */
-    xnorGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "xnorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XNOR gate limit") }) },
+    xnorGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "xnorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XNOR gate limit") }) },
     /** How many XOR gates the circuit may hold: -1 any number, 0 hides XOR in the sidebar, N > 0 at most N. */
-    xorGateAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "xorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XOR gate limit") }) },
+    xorGateAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "xorgateallowed", label: (widget: Texts) => ({ _: widget.msg("XOR gate limit") }) },
     /** How many splitters the circuit may hold: -1 any number, 0 hides the splitter in the sidebar, N > 0 at most N. */
-    splitterAllowed: { group: "limits", type: Number, default: -1, min: -1, step: 1, attribute: "splitterallowed", label: (widget: Texts) => ({ _: widget.msg("Splitter limit") }) },
+    splitterAllowed: { type: "number", default: -1, min: -1, step: 1, attribute: "splitterallowed", label: (widget: Texts) => ({ _: widget.msg("Splitter limit") }) },
 }) {
     static shadowRootOptions = {
         ...LitElementWw.shadowRootOptions,
@@ -96,13 +97,6 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
     };
 
     static styles = Styles;
-
-    static signals = {
-        /** The values at the OUTPUT gates in reading order (top to bottom, then left to right): 1 for on, 0 for off. They follow the readers' switching; every output reads 0 while the simulation is off. */
-        outputs: { shape: 'series', label: 'Outputs' },
-        /** The truth table of the whole circuit: columns In1.., Out1.. (the INPUT and OUTPUT gates in reading order) and one row of 0/1 values per input combination, counting up in binary with In1 as the highest bit. Empty without inputs or outputs or with more than 8 inputs. Each row is simulated from a blank circuit, so a latch's hold row shows no stored value. */
-        truth: { shape: 'table', label: 'Truth table' },
-    };
 
     /** The scene draws with WebGL where the browser has it and with SVG elsewhere. */
     static scopedElements: Record<string, CustomElementConstructor> = {
@@ -118,22 +112,48 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         'sl-checkbox': SlCheckbox,
     };
 
-    static optionGroups = {
-        simulation: { label: (widget: Texts) => widget.msg("Simulation") },
-        limits: { label: (widget: Texts) => widget.msg("Gate limits"), collapsible: true, collapsed: true, advanced: true },
-    };
+    static conversions = { table: { to: 'toTable' } };
 
-    static convertTo = { table: 'toTable', 'text/csv': 'exportCsv', 'image/svg+xml': 'exportSvg', '.json': 'exportJson' };
-    static convertFrom = { '.json': 'importJson' };
-
-    static actions = {
-        clearCircuit: {
-            label: (widget: Texts) => widget.msg("Clear circuit"),
-            intent: 'danger' as const,
-            confirm: (widget: Texts) => widget.msg("Remove all gates and connections?"),
-        },
-        deleteSelection: { label: (widget: Texts) => widget.msg("Delete"), shortcut: ["Delete", "Backspace"], hidden: true },
-    };
+    get options() {
+        const {
+            allowSimulation, simulationDelay,
+            notGateAllowed, andGateAllowed, orGateAllowed, nandGateAllowed, norGateAllowed, xnorGateAllowed, xorGateAllowed, splitterAllowed,
+        } = this.settingsCore.editorOptions();
+        return {
+            importJson: { type: "file" as const, accept: ".json", label: { _: "Import JSON", de: "JSON importieren" } },
+            exportCsv: { type: "button" as const, label: { _: "Export CSV", de: "CSV exportieren" } },
+            exportSvg: { type: "button" as const, label: { _: "Export SVG", de: "SVG exportieren" } },
+            exportJson: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+            clearCircuit: {
+                type: "button" as const,
+                label: this.msg("Clear circuit"),
+                intent: 'danger' as const,
+                confirm: this.msg("Remove all gates and connections?"),
+            },
+            deleteSelection: { type: "button" as const, label: this.msg("Delete"), shortcut: ["Delete", "Backspace"], hidden: true },
+            simulation: {
+                label: this.msg("Simulation"),
+                controls: {
+                    allowSimulation,
+                    simulationDelay,
+                },
+            },
+            limits: {
+                label: this.msg("Gate limits"),
+                open: false,
+                controls: {
+                    notGateAllowed,
+                    andGateAllowed,
+                    orGateAllowed,
+                    nandGateAllowed,
+                    norGateAllowed,
+                    xnorGateAllowed,
+                    xorGateAllowed,
+                    splitterAllowed,
+                },
+            },
+        };
+    }
 
     /** i18n handler for the widget. */
     public localize = localizer(this, {
@@ -179,13 +199,14 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
 
     #outputs = signal<number[]>([]);
     #structureVersion = signal(0);
-    /** @internal The readable signals that `static signals` declares. */
     readonly signals = {
-        outputs: computed(() => this.#outputs.get()),
-        truth: computed(() => {
+        /** The values at the OUTPUT gates in reading order (top to bottom, then left to right): 1 for on, 0 for off. They follow the readers' switching; every output reads 0 while the simulation is off. */
+        outputs: { signal: computed(() => this.#outputs.get()), shape: 'series', label: 'Outputs' },
+        /** The truth table of the whole circuit: columns In1.., Out1.. (the INPUT and OUTPUT gates in reading order) and one row of 0/1 values per input combination, counting up in binary with In1 as the highest bit. Empty without inputs or outputs or with more than 8 inputs. Each row is simulated from a blank circuit, so a latch's hold row shows no stored value. */
+        truth: { signal: computed(() => {
             this.#structureVersion.get();
             return truthTable(this.#circuit.gates, this.#circuit.wires) ?? { columns: [], rows: [] };
-        }),
+        }), shape: 'table', label: 'Truth table' },
     };
 
     #parsed: { source: object; gates: Gate[]; wires: ReturnType<typeof parseWires> } | null = null;
@@ -273,7 +294,12 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         const element = doc.createElement('table');
         const row = (cells: (string | number | null)[], tag: 'th' | 'td') => {
             const tr = doc.createElement('tr');
-            for (const cell of cells) tr.append(Object.assign(doc.createElement(tag), { textContent: String(cell ?? '') }));
+            for (const cell of cells) {
+                const value = doc.createElement(tag);
+                if (tag === 'th') value.scope = 'col';
+                value.textContent = String(cell ?? '');
+                tr.append(value);
+            }
             return tr;
         };
         const head = doc.createElement('thead');
@@ -303,7 +329,8 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
     }
 
     /** @internal Reads and checks a JSON circuit, and returns the function that replaces the circuit with it. */
-    async importJson(file: File) {
+    async importJson([file]: File[]) {
+        await checkFileSize(this, file);
         let circuit: ReturnType<typeof readCircuit>;
         try {
             circuit = readCircuit(await file.text());
@@ -480,8 +507,10 @@ export class WebwriterLogicCircuit extends Settings(LitElementWw, {
         const count = this.#circuit.gates.filter((gate) => gate.type === type).length;
         const tooltip = hasTruthTable(type)
             ? html`<sl-tooltip class="tooltip" placement="right" trigger="click">
-                    <div class="tooltipcontent" slot="content">${truthTableWithHeader(type)}</div>
-                    <sl-button class="tooltip-button" variant="text" size="small">i</sl-button>
+                    <div class="tooltipcontent" slot="content">${gateTruthTable(type)}</div>
+                    <sl-button class="tooltip-button" variant="text" size="small">
+                        <span aria-hidden="true">i</span><span class="tooltip-label">${this.msg("Show truth table")} · ${type}</span>
+                    </sl-button>
                 </sl-tooltip>`
             : nothing;
         return html`

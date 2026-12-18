@@ -64,39 +64,17 @@
             },
             {
               "kind": "field",
-              "name": "optionGroups",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ simulation: { label: (widget: Texts) => widget.msg(\"Simulation\") }, limits: { label: (widget: Texts) => widget.msg(\"Gate limits\"), collapsible: true, collapsed: true, advanced: true }, }"
+              "default": "{ table: { to: 'toTable' } }"
             },
             {
               "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ table: 'toTable', 'text/csv': 'exportCsv', 'image/svg+xml': 'exportSvg', '.json': 'exportJson' }"
-            },
-            {
-              "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ '.json': 'importJson' }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ clearCircuit: { label: (widget: Texts) => widget.msg(\"Clear circuit\"), intent: 'danger' as const, confirm: (widget: Texts) => widget.msg(\"Remove all gates and connections?\"), }, deleteSelection: { label: (widget: Texts) => widget.msg(\"Delete\"), shortcut: [\"Delete\", \"Backspace\"], hidden: true }, }"
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",
