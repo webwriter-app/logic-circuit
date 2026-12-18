@@ -26,25 +26,27 @@ type GateState = {
     onToggle?: () => void;
 };
 
-/** The truth table of a gate. The splitter shows its single output twice. */
-function truthTable(type: GateType, row = -1): TemplateResult {
-    const cells = (values: boolean[], index: number) => values.map((value) => html`<td class=${classMap({ highlight: row === index })}>${Number(value)}</td>`);
-    const rows = truthRows(type);
-    if (type === "SPLITTER") {
-        return html`<table>${rows.map(([a, out], index) => html`
-            <tr><td rowspan="2" class=${classMap({ highlight: row === index })}>${Number(a)}</td><td class="vertical-line"></td><td class=${classMap({ highlight: row === index })}>${Number(out)}</td></tr>
-            <tr><td class="vertical-line"></td><td class=${classMap({ highlight: row === index })}>${Number(out)}</td></tr>`)}</table>`;
-    }
-    const inputs = inputCount(type);
-    return html`<table>${rows.map((values, index) => html`<tr>${cells(values.slice(0, inputs), index)}<td class="vertical-line"></td>${cells(values.slice(inputs), index)}</tr>`)}</table>`;
-}
-
-/** The truth table with its header, as the tooltip of a gate in the sidebar shows it. */
-export function truthTableWithHeader(type: GateType): TemplateResult {
+/** The board and the tooltip share one table. A splitter shows its output twice, once per port. */
+export function gateTruthTable(type: GateType, row = -1): TemplateResult {
     const heads = type === "SPLITTER" ? ["Input"] : inputCount(type) === 1 ? ["Input A"] : ["Input A", "Input B"];
     return html`
-        <table><tr>${heads.map((head) => html`<th>${head}</th>`)}<td class="vertical-line"></td><th>Output</th></tr></table>
-        ${truthTable(type)}`;
+        <table aria-label=${LABELS[type]}>
+            <thead>
+                <tr>${heads.map(head => html`<th scope="col">${head}</th>`)}<th scope="col">Output</th></tr>
+            </thead>
+            <tbody>
+                ${truthRows(type).map((values, index) => {
+                    const active = row === index ? "true" : nothing;
+                    const out = html`<td>${Number(values[heads.length])}</td>`;
+                    if (type === "SPLITTER") return html`
+                        <tr aria-current=${active}><td rowspan="2">${Number(values[0])}</td>${out}</tr>
+                        <tr aria-current=${active}>${out}</tr>`;
+                    return html`<tr aria-current=${active}>
+                        ${values.slice(0, heads.length).map(value => html`<td>${Number(value)}</td>`)}${out}
+                    </tr>`;
+                })}
+            </tbody>
+        </table>`;
 }
 
 /**
@@ -56,7 +58,7 @@ export function gateBox(type: GateType, state: GateState = {}, extra: TemplateRe
     const lit = (type === "INPUT" || type === "OUTPUT") && value === true;
     return html`
         <div class=${classMap({ gate: true, gateTrue: lit })} part=${signals ? "gate" : nothing}>
-            ${table && SYMBOLS[type] ? html`<div class="flippedGate">${truthTable(type, row)}</div>` : SYMBOLS[type] ? html`<img src=${SYMBOLS[type]!} alt="" draggable="false" />` : nothing}
+            ${table && SYMBOLS[type] ? html`<div class="flippedGate">${gateTruthTable(type, row)}</div>` : SYMBOLS[type] ? html`<img src=${SYMBOLS[type]!} alt="" draggable="false" />` : nothing}
             <p class="gateText">${LABELS[type]}</p>
             ${type === "INPUT" ? html`<button class="gatepointer" @click=${onToggle}>${String(value ?? false)}</button>` : type === "OUTPUT" ? html`<div class="gatepointer">${String(value ?? false)}</div>` : nothing}
             ${signals ? PORTS[type].map((port) => html`

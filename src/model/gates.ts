@@ -17,10 +17,14 @@ export type LimitedType = keyof typeof LIMIT_SETTING;
 /** A connection point. `x` and `y` are its centre in pixels from the top-left corner of the gate's box. */
 export type PortSpec = { name: string; kind: "in" | "out"; x: number; y: number };
 
-const IN1 = { name: "In1", kind: "in", x: 0.25, y: 16.25 } as const;
-const IN2 = { name: "In2", kind: "in", x: 0.25, y: 35.25 } as const;
-const SINGLE_IN = { name: "In1", kind: "in", x: 0.25, y: 25.75 } as const;
-const OUT = { name: "Out", kind: "out", x: 50.75, y: 25.75 } as const;
+// Separate paired ports by a full hit target. The scene and SVG export share these wire anchors.
+const CENTER_Y = 25.75;
+const UPPER_Y = CENTER_Y - 12;
+const LOWER_Y = CENTER_Y + 12;
+const IN1 = { name: "In1", kind: "in", x: 0.25, y: UPPER_Y } as const;
+const IN2 = { name: "In2", kind: "in", x: 0.25, y: LOWER_Y } as const;
+const SINGLE_IN = { name: "In1", kind: "in", x: 0.25, y: CENTER_Y } as const;
+const OUT = { name: "Out", kind: "out", x: 50.75, y: CENTER_Y } as const;
 
 export const PORTS: Record<GateType, readonly PortSpec[]> = {
     NOT: [SINGLE_IN, OUT],
@@ -30,7 +34,7 @@ export const PORTS: Record<GateType, readonly PortSpec[]> = {
     NOR: [IN1, IN2, OUT],
     XNOR: [IN1, IN2, OUT],
     XOR: [IN1, IN2, OUT],
-    SPLITTER: [SINGLE_IN, { name: "Out2", kind: "out", x: 50.75, y: 15.25 }, { name: "Out3", kind: "out", x: 50.75, y: 35.75 }],
+    SPLITTER: [SINGLE_IN, { name: "Out2", kind: "out", x: 50.75, y: UPPER_Y }, { name: "Out3", kind: "out", x: 50.75, y: LOWER_Y }],
     INPUT: [OUT],
     OUTPUT: [SINGLE_IN],
 };
